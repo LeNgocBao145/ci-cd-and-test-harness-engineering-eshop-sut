@@ -33,8 +33,37 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run backend tests
-        run: npm test
+      - name: Run backend tests with coverage
+        run: npm run coverage
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: backend/coverage/
+          retention-days: 7
+
+      - name: Generate and commit coverage badge
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        run: |
+          PCT=$(node -e "
+            const s = require('./coverage/coverage-summary.json');
+            console.log(Math.floor(s.total.lines.pct));
+          ")
+          COLOR=$(node -e "
+            const p = $PCT;
+            console.log(p >= 80 ? 'brightgreen' : p >= 60 ? 'yellow' : 'red');
+          ")
+          mkdir -p ../badges
+          curl -s "https://img.shields.io/badge/coverage-${PCT}%25-${COLOR}" -o ../badges/coverage.svg
+        working-directory: backend
+
+      - name: Commit coverage badge
+        uses: stefanzweifel/git-auto-commit-action@v5
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        with:
+          commit_message: "chore: update coverage badge [skip ci]"
+          file_pattern: badges/coverage.svg
 
   # frontend-web:
   #   name: Frontend Web
