@@ -1,10 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-      - master
   pull_request:
     branches:
       - main
@@ -43,8 +39,7 @@ jobs:
           path: backend/coverage/
           retention-days: 7
 
-      - name: Generate and commit coverage badge
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      - name: Generate and commit coverage badge        
         run: |
           PCT=$(node -e "
             const s = require('./coverage/coverage-summary.json');
