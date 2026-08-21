@@ -2,7 +2,7 @@ name: API Tests CI
 
 on:
   push:
-    branches: [ "main", "master", "feature/**", "hw06" ]
+    branches: [ "main", "master", "hw06_cicd" ]
   pull_request:
     branches: [ "main", "master" ]
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
     - name: Set up Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: "18"
+        node-version: '18'
 
     - name: Install Newman & HTML Extra Reporter
       run: npm install --global newman newman-reporter-htmlextra
@@ -49,9 +49,22 @@ jobs:
         cat tests/reports/server.log
         exit 1
 
-    - name: Run Newman All-Pass Suite
+    - name: Run Auth Setup & Export Environment
       run: >-
-        newman run tests/EShop_API_Test_Suite.postman_collection.json -e tests/EShop_Environment.postman_environment.json --folder "CI - All Pass" -r cli,htmlextra --reporter-htmlextra-export tests/reports/ci-all-pass.html
+        newman run tests/EShop_API_Test_Suite.postman_collection.json
+        -e tests/EShop_Environment.postman_environment.json
+        --folder "Auth Setup"
+        --export-environment tests/updated_env.json
+        -r cli,htmlextra
+        --reporter-htmlextra-export tests/reports/auth-setup.html
+
+    - name: Run Extension Advanced Test Cases
+      run: >-
+        newman run tests/EShop_API_Test_Suite.postman_collection.json
+        -e tests/updated_env.json
+        --folder "Extension: Advanced Test Cases"
+        -r cli,htmlextra
+        --reporter-htmlextra-export tests/reports/extension.html
 
     - name: Upload Test Reports
       if: always()
@@ -62,14 +75,3 @@ jobs:
           tests/reports/*.html
           tests/reports/server.log
         if-no-files-found: warn
-
-    - name: Publish CI summary
-      if: always()
-      run: |
-        {
-          echo "## Newman API test run"
-          echo ""
-          echo "- Commit: `${GITHUB_SHA}`"
-          echo "- Workflow run: [${GITHUB_RUN_ID}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
-          echo "- HTML reports: download the `API-Test-Reports` artifact above."
-        } >> "$GITHUB_STEP_SUMMARY"
