@@ -2282,7 +2282,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('Status is 200', function() { pm.response.to.have.status(200); });",
+                  "pm.test('Status is 201 (intentional fail for CI Run 2)', function() { pm.response.to.have.status(201); });",
                   "pm.test('Response is an array', function() { pm.expect(pm.response.json()).to.be.an('array'); });"
                 ]
               }
